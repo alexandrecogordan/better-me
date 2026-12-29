@@ -25,7 +25,7 @@ export class Store {
     catch (e) { this.err = e.message || 'Could not reach the database'; } this.busy = false; this.tell('state'); if (this.again) { this.again = false; this.push(); } }
   signIn(email, password) { return this.c.auth.signInWithPassword({ email, password }); }
   signUp(email, password) { return this.c.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } }); }
-  async signOut() { await this.sync(); if (this.dirty()) return { error: { message: this.err || 'Some changes are not saved yet' } }; const r = await this.c.auth.signOut(); if (r.error) return r; ls.del(KEY); this.m = new Map(); this.last = ''; this.owner = ''; await this.wipe?.(); this.tell('auth'); return r; }
+  async signOut() { let dev; try { dev = localStorage.getItem('bm-device'); } catch {} if (dev && this.get('push:' + dev)) this.del('push:' + dev); await this.sync(); if (this.dirty()) return { error: { message: this.err || 'Some changes are not saved yet' } }; const r = await this.c.auth.signOut(); if (r.error) return r; ls.del(KEY); this.m = new Map(); this.last = ''; this.owner = ''; await this.wipe?.(); this.tell('auth'); return r; }
 }
 // ---------- photos: kept on the device, copied to a private folder when signed in
 export class Photos {
