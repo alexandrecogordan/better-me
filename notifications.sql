@@ -43,7 +43,7 @@ insert into public.app_keys values ('cron', to_jsonb(replace(gen_random_uuid()::
 select cron.schedule('better-me', '*/5 * * * *', $$
   select net.http_post(
     url := 'https://qpveitdkfhqcfhsgfbdl.supabase.co/functions/v1/better-me',
-    headers := jsonb_build_object('content-type', 'application/json', 'x-cron', (select value #>> '{}' from public.app_keys where name = 'cron')),
+    headers := jsonb_build_object('content-type', 'application/json', 'apikey', 'sb_publishable_UFBfYXu6kiXefxFRZJsbGQ_ugHfOL_q', 'x-cron', (select value #>> '{}' from public.app_keys where name = 'cron')),
     body := '{}'::jsonb) $$);
 select cron.schedule('better-me-tidy', '17 3 * * 0', $$
   delete from public.sent where at < now() - interval '400 days';
