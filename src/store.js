@@ -10,7 +10,7 @@ export class Store {
   rec(k) { return this.practice?.get(k) || this.m.get(k); }
   get(k) { const r = this.rec(k); return r && r.v != null ? r.v : undefined; }
   all(p) { const o = []; for (const [k, r] of this.practice ? new Map([...this.m, ...this.practice]) : this.m) if (r.v != null && k.startsWith(p)) o.push([k, r.v]); return o; }
-  set(k, v) { const play = this.practice && /^(d|jr|wk|mv):/.test(k), to = play ? this.practice : this.m, old = to.get(k), at = Math.max(Date.now(), (old?.at || 0) + 1); const r = { v: v === undefined ? null : v, at, s: 1 }; to.set(k, r); if (!play) { this.save(); this.push(); } this.tell('me'); }
+  set(k, v) { const play = this.practice && /^(d|jr|wk):/.test(k), to = play ? this.practice : this.m, old = to.get(k), at = Math.max(Date.now(), (old?.at || 0) + 1); const r = { v: v === undefined ? null : v, at, s: 1 }; to.set(k, r); if (!play) { this.save(); this.push(); } this.tell('me'); }
   del(k) { this.set(k, null); }
   dirty() { let n = 0; for (const r of this.m.values()) if (r.s) n++; return n; }
   merge(rows) { let ch = false; for (const r of rows) { const o = this.m.get(r.key); if (!o || +r.at > o.at) { this.m.set(r.key, { v: r.value, at: +r.at }); ch = true; } else if (+r.at === o.at && o.s) { this.m.set(r.key, { v: o.v, at: o.at }); } if (r.saved_at > this.last) this.last = r.saved_at; } this.save(); if (ch) this.tell('sync'); return ch; }

@@ -42,6 +42,9 @@ export class Core {
   weekSessions(m) { const o = []; for (let i = 0; i < 7; i++) o.push(...this.sessionsOn(add(m, i))); return o; }
   freeSlots(s, now) { // next free places this week, never on top of another session
     const m = mon(s.orig), out = []; const today = now.d; for (let i = 0; i < 7 && out.length < 4; i++) { const d = add(m, i); if (d < today) continue; const w = dow(d) > 4, busy = this.sessionsOn(d).filter((x) => x.tid !== s.tid).map((x) => [MIN(x.at), MIN(x.at) + x.m]); let k = 0; for (const t of w ? [600, 690, 840, 960, 1080] : [1155, 1170, 1200, 1215, 1245, 1275]) { if (d === today && t < now.m + 15) continue; if (d === s.d && HM(t) === s.at) continue; if (t + s.m > 1350) continue; if (busy.some(([a, b]) => t < b && t + s.m > a)) continue; out.push({ d, at: HM(t) }); if (++k > 0) break; } } return out; }
+  place(s, d, at, now) { // says why a session can't go there, or nothing if it can
+    if (!/^\d\d:\d\d$/.test(at || '')) return 'Choose a time'; const m = mon(s.orig), t = MIN(at); if (d < m || d > add(m, 6)) return 'Choose a day in the same week'; if (d < now.d || (d === now.d && t < now.m)) return 'That time has already passed'; if (t + s.m > 1440) return 'It would run past midnight'; if (d === s.d && at === s.at) return 'It is already there';
+    const x = this.sessionsOn(d).find((o) => o.tid !== s.tid && t < MIN(o.at) + o.m && t + s.m > MIN(o.at)); return x ? 'That overlaps ' + x.t + ', ' + x.at + ' to ' + HM(MIN(x.at) + x.m) : ''; }
   // ---------- a day
   tasksOn(day) { if (day < this.start || day > this.end) return []; const t = this.b.tasks.filter((x) => (!x.days || x.days.includes(dow(day))) && day >= (x.from || this.start)).map((x) => ({ ...x, tid: x.id, d: day })); return [...t, ...this.sessionsOn(day)]; }
   val(day, tid) { return this.s.get('d:' + day + ':' + tid); }
