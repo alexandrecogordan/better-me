@@ -16,3 +16,10 @@ export function readPlans(text, goal, year) {
   if (!plans.length) return no('This does not look like a plan. Copy the whole block, starting with "Plan:".');
   for (const x of plans) { if (!x.t) return no('One of the plans has no title.'); if (!x.steps.length) return no('"' + x.t + '" has no steps with dates.'); x.steps = x.steps.map((v, i) => [v, i]).sort(([a, i], [b, j]) => a.a < b.a ? -1 : a.a > b.a ? 1 : i - j).map(([v]) => v); x.from = x.steps[0].a; x.to = x.steps.reduce((a, v) => v.z > a ? v.z : a, ''); }
   return { plans }; }
+// "Do <goal>: First step (by 17 Jan) > Second step (by 28 Feb)"
+export function readActions(text, goal, year) {
+  const acts = {}; const dt = (s) => { const m = /^(\d{1,2}) ([a-z]{3,9})$/i.exec(s.trim()); return m && date(m[1], m[2], year); };
+  for (const raw of String(text || '').slice(0, 30000).replace(/[\u00a0\u202f]/g, ' ').split(/\r?\n/)) { const l = raw.trim().replace(/^(?:[-*•]+\s+)/, '').replace(/\*\*/g, ''), m = /^do (.+?)\s*:\s*(.+)$/i.exec(l); if (!m) continue; const g = goal(m[1].trim()); if (!g) return { error: 'There is no goal called "' + m[1].trim() + '" on your board.' };
+    let body = m[2], mode = '', also = []; body = body.replace(/\s*\((close)\)\s*$/i, (_, x) => { mode = x.toLowerCase(); return ''; }).replace(/\s*\(also ([^)]+)\)\s*$/i, (_, x) => { also = x.split(',').map((y) => goal(y.trim())).filter(Boolean); return ''; }); const s = [];
+    for (const part of body.split(/\s+>\s+/)) { const q = /^(.*?)(?:\s*\((?:from (\d{1,2} [a-z]{3,9}) )?by (\d{1,2} [a-z]{3,9})\))?$/i.exec(part.trim()), by = q[3] && dt(q[3]), from = q[2] && dt(q[2]); if ((q[3] && !by) || (q[2] && !from) || !q[1]) return { error: 'Check the dates in this line: ' + part.slice(0, 60) }; s.push({ t: q[1].trim().slice(0, 90), ...(from ? { from } : {}), ...(by ? { by } : {}) }); } acts[g] = { s, ...(mode ? { m: mode } : {}), ...(also.length ? { also } : {}) }; }
+  return { acts }; }
